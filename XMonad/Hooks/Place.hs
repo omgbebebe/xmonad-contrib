@@ -37,6 +37,7 @@ module XMonad.Hooks.Place   ( -- * Usage
 
 import XMonad
 import XMonad.Prelude
+import XMonad.River (pointerPosition)
 import qualified XMonad.StackSet as S
 
 import XMonad.Layout.WindowArranger
@@ -314,10 +315,12 @@ organizeClients ws w floats
       --  - we reverse the lists, since the newer/more important
       --    windows are usually near the head.
 
+-- X11 asked the server with queryPointer.  river reports pointer motion as
+-- it happens and answers no questions, so this is the last position it
+-- sent; a pointer that has never moved is at the origin, as a fresh X
+-- server's would be.
 getPointer :: Window -> X (Position, Position)
-getPointer window = do d <- asks display
-                       (_,_,_,x,y,_,_,_) <- io $ queryPointer d window
-                       return (fi x,fi y)
+getPointer _ = fromMaybe (0, 0) <$> pointerPosition
 
 -- | Return values are, in order: window's rectangle,
 -- other windows' rectangles and pointer's coordinates.

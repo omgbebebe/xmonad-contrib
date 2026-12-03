@@ -24,8 +24,7 @@ module XMonad.Util.NamedWindows (
                                    unName
                                   ) where
 
-import Control.Exception as E
-import XMonad.Prelude ( fromMaybe, listToMaybe, (>=>) )
+import XMonad.Prelude ( (>=>) )
 
 import qualified XMonad.StackSet as W ( peek )
 
@@ -44,31 +43,18 @@ instance Ord NamedWindow where
 instance Show NamedWindow where
     show (NW n _) = n
 
+-- Under X11 this asked the server for _NET_WM_NAME with a WM_NAME fallback,
+-- and resName on failure.  There are no window properties here: the title is
+-- what the client last set with xdg_toplevel.set_title, which 'title' (and
+-- behind it the window manager's own state) always knows, so the fallbacks
+-- have nothing left to catch.
 getName :: Window -> X NamedWindow
-getName w = withDisplay $ \d -> do
-    -- TODO, this code is ugly and convoluted -- clean it up
-    let getIt = bracket getProp (xFree . tp_value) (fmap (`NW` w) . copy)
+getName w = (`NW` w) <$> runQuery title w
 
-        getProp = (internAtom d "_NET_WM_NAME" False >>= getTextProperty d w)
-                      `E.catch` \(SomeException _) -> getTextProperty d w wM_NAME
-
-        copy prop = fromMaybe "" . listToMaybe <$> wcTextPropertyToTextList d prop
-
-    io $ getIt `E.catch` \(SomeException _) ->  (`NW` w) . resName <$> getClassHint d w
-
--- | Get 'NamedWindow' using 'wM_CLASS'
+-- | Get 'NamedWindow' using the window class ('appName' -- @app_id@ under
+-- Wayland, the class part of @WM_CLASS@ under X11).
 getNameWMClass :: Window -> X NamedWindow
-getNameWMClass w =
-  withDisplay $ \d
-    -- TODO, this code is ugly and convoluted -- clean it up
-   -> do
-    let getIt = bracket getProp (xFree . tp_value) (fmap (`NW` w) . copy)
-        getProp = getTextProperty d w wM_CLASS
-        copy prop =
-          fromMaybe "" . listToMaybe <$> wcTextPropertyToTextList d prop
-    io $
-      getIt `E.catch` \(SomeException _) ->
-        (`NW` w) . resName <$> getClassHint d w
+getNameWMClass w = (`NW` w) <$> runQuery className w
 
 unName :: NamedWindow -> Window
 unName (NW _ w) = w

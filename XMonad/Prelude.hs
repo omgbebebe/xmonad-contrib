@@ -49,7 +49,7 @@ module XMonad.Prelude (
     fromList,
 ) where
 
-import Foreign (alloca, peek)
+import System.IO.Error (catchIOError)
 import XMonad
 
 import Control.Applicative as Exports
@@ -125,12 +125,11 @@ notEmpty :: HasCallStack => [a] -> NonEmpty a
 notEmpty [] = error "unexpected empty list"
 notEmpty (x:xs) = x :| xs
 
--- | A safe version of 'Graphics.X11.Xlib.Extras.getWindowAttributes'.
+-- | A safe version of 'XMonad.getWindowAttributes' (which throws for a
+-- window the compositor has never mentioned, as @XGetWindowAttributes@ did).
 safeGetWindowAttributes :: Window -> X (Maybe WindowAttributes)
-safeGetWindowAttributes w = withDisplay $ \dpy -> io . alloca $ \p ->
-  xGetWindowAttributes dpy w p >>= \case
-    0 -> pure Nothing
-    _ -> Just <$> peek p
+safeGetWindowAttributes w = withDisplay $ \dpy -> io $
+  catchIOError (Just <$> getWindowAttributes dpy w) (const (pure Nothing))
 
 -- | (Naïvely) turn a relative path into an absolute one.
 --
@@ -200,20 +199,20 @@ keyToString = uncurry (++) . bimap (keymaskToString 0) ppKeysym
   regularMap = Map.fromList (map swap regularKeys)
   specialMap = Map.fromList (map swap allSpecialKeys)
 
--- | Strip numlock, capslock, mouse buttons and XKB group from a 'KeyMask',
--- leaving only modifier keys like Shift, Control, Super, Hyper in the mask
--- (hence the \"Key\" in \"cleanKeyMask\").
+-- | Strip numlock and capslock from a 'KeyMask', leaving only modifier keys
+-- like Shift, Control, Super, Hyper in the mask (hence the \"Key\" in
+-- \"cleanKeyMask\").
 --
--- Core's 'cleanMask' only strips the first two because key events from
--- passive grabs (key bindings) are stripped of mouse buttons and XKB group by
--- the X server already for compatibility reasons. For more info, see:
--- <https://www.x.org/releases/X11R7.7/doc/kbproto/xkbproto.html#Delivering_a_Key_or_Button_Event_to_a_Client>
+-- Under X11 this also had to strip mouse buttons and the XKB group, because
+-- key events from passive grabs carried them.  river's key events carry
+-- neither -- the state is modifiers only -- so there is nothing more to
+-- strip; Core's 'cleanMask' already does exactly this.
 cleanKeyMask :: X (KeyMask -> KeyMask)
 cleanKeyMask = cleanKeyMask' <$> gets numberlockMask
 
 cleanKeyMask' :: KeyMask -> KeyMask -> KeyMask
 cleanKeyMask' numLockMask mask =
-    mask .&. complement (numLockMask .|. lockMask) .&. (button1Mask - 1)
+    mask .&. complement (numLockMask .|. lockMask)
 
 -- | A list of "regular" (extended ASCII) keys.
 regularKeys :: [(String, KeySym)]

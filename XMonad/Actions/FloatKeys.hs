@@ -26,8 +26,12 @@ module XMonad.Actions.FloatKeys (
                 ) where
 
 import XMonad
-import XMonad.Prelude (fi)
+import XMonad.Prelude (fi, fromMaybe)
 import XMonad.Util.Types
+
+import qualified XMonad.StackSet as W
+import Data.List (find)
+import Data.Ratio ((%))
 
 -- $usage
 -- You can use this module with the following in your @xmonad.hs@:
@@ -77,10 +81,9 @@ directionResizeWindow delta dir win = case dir of
 --   right and @dy@ pixels down.
 keysMoveWindow :: ChangeDim -> Window -> X ()
 keysMoveWindow (dx,dy) w = whenX (isClient w) $ withDisplay $ \d ->
-  withWindowAttributes d w $ \wa -> do
-    io $ moveWindow d w (fi (fi (wa_x wa) + dx))
-                        (fi (fi (wa_y wa) + dy))
-    float w
+  withWindowAttributes d w $ \wa ->
+    setFloatRect w $ \r -> r { rect_x = fi (fi (wa_x wa) + dx)
+                             , rect_y = fi (fi (wa_y wa) + dy) }
 
 -- | @keysMoveWindowTo (x, y) (gx, gy)@ moves the window relative
 --   point @(gx, gy)@ to the point @(x,y)@, where @(gx,gy)@ gives a
@@ -94,10 +97,9 @@ keysMoveWindow (dx,dy) w = whenX (isClient w) $ withDisplay $ \d ->
 -- > keysMoveWindowTo (1024,0) (1, 0)      -- put window in the top right corner
 keysMoveWindowTo :: P -> G -> Window -> X ()
 keysMoveWindowTo (x,y) (gx, gy) w = whenX (isClient w) $ withDisplay $ \d ->
-  withWindowAttributes d w $ \wa -> do
-    io $ moveWindow d w (x - round (gx * fi (wa_width wa)))
-                        (y - round (gy * fi (wa_height wa)))
-    float w
+  withWindowAttributes d w $ \wa ->
+    setFloatRect w $ \r -> r { rect_x = x - round (gx * fi (wa_width wa))
+                             , rect_y = y - round (gy * fi (wa_height wa)) }
 
 type G = (Rational, Rational)
 type P = (Position, Position)
@@ -150,7 +152,35 @@ keysMoveResize f move resize w = whenX (isClient w) $ withDisplay $ \d ->
     sh <- io $ getWMNormalHints d w
     let wa_dim = (fi $ wa_width wa, fi $ wa_height wa)
         wa_pos = (fi $ wa_x wa, fi $ wa_y wa)
-        (wn_pos, wn_dim) = f sh wa_pos wa_dim move resize
-    io $ resizeWindow d w `uncurry` wn_dim
-    io $ moveWindow d w `uncurry` wn_pos
-    float w
+        ((nx, ny), (nw, nh)) = f sh wa_pos wa_dim move resize
+    setFloatRect w $ \r -> r { rect_x = nx, rect_y = ny
+                             , rect_width = fi nw, rect_height = fi nh }
+
+-- There is no server to move or resize windows with: a float's geometry is
+-- the 'W.RationalRect' recorded in the 'WindowSet', which the next layout
+-- run restates to river.  So "move the window" here means "record a new
+-- rectangle", exactly what 'XMonad.Operations.float' does when a window
+-- first floats -- and the only durable record, per its documentation.
+setFloatRect :: Window -> (Rectangle -> Rectangle) -> X ()
+setFloatRect w f = do
+  (sr, r) <- floatPixelRect w
+  let r' = f r
+      sw = max 1 (fromIntegral (rect_width sr))
+      sh = max 1 (fromIntegral (rect_height sr))
+      rr = W.RationalRect (fromIntegral (rect_x r' - rect_x sr) % sw)
+                          (fromIntegral (rect_y r' - rect_y sr) % sh)
+                          (fromIntegral (rect_width r') % sw)
+                          (fromIntegral (rect_height r') % sh)
+  windows $ W.float w rr
+
+-- | The window's rectangle in pixels, and the rectangle of the screen it
+-- is on -- 'floatLocation' answers in screen-relative rationals, and pixel
+-- arithmetic needs both halves of that.
+floatPixelRect :: Window -> X (Rectangle, Rectangle)
+floatPixelRect w = do
+  (sid, rr) <- floatLocation w
+  ws <- gets windowset
+  let sc = fromMaybe (W.current ws)
+         $ find ((== sid) . W.screen) (W.screens ws)
+      sr = screenRect (W.screenDetail sc)
+  pure (sr, scaleRationalRect sr rr)

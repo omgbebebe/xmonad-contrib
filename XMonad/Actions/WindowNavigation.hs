@@ -114,6 +114,11 @@ withWindowNavigationKeys wnKeys conf = do
 
 data WNAction = WNGo Direction2D | WNSwap Direction2D
 
+-- Upstream uses Graphics.X11's Point.  The river backend has no X11 types,
+-- and the navigation math here only needs an (x, y) pair, so the type is
+-- local.  'WNState' is exported abstractly; nothing outside constructs one.
+data Point = Point !Position !Position deriving (Eq, Show)
+
 type WNState = Map WorkspaceId Point
 
 -- | Focus window in the given direction.
