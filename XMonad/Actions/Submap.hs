@@ -17,19 +17,16 @@ module XMonad.Actions.Submap (
                              -- * Usage
                              -- $usage
                              submap,
-                             visualSubmap,
-                             visualSubmapSorted,
                              submapDefault,
                              submapDefaultWithKey,
 
                              -- * Utilities
                              subName,
                             ) where
-import Data.Bits
+
 import qualified Data.Map as M
 import XMonad hiding (keys)
-import XMonad.Prelude (fix, fromMaybe, keyToString, cleanKeyMask)
-import XMonad.Util.XUtils
+import XMonad.River (submapNextKey)
 
 {- $usage
 
@@ -49,12 +46,25 @@ Allows you to create a sub-mapping of keys. Example:
 So, for example, to run 'spawn \"mpc next\"', you would hit mod-a (to
 trigger the submapping) and then 'n' to run that action. (0 means \"no
 modifier\"). You are, of course, free to use any combination of
-modifiers in the submapping. However, anyModifier will not work,
-because that is a special value passed to XGrabKey() and not an actual
-modifier.
+modifiers in the submapping.
 
 For detailed instructions on editing your key bindings, see
 <https://xmonad.org/TUTORIAL.html#customizing-xmonad the tutorial>.
+
+== Differences from the X11 version
+
+Under X11 a submap grabbed the keyboard and blocked in @maskEvent@ until
+a key arrived.  Neither is possible here: river only creates bindings
+during a manage sequence and only fires them after it, so a submap
+/'XMonad.River.submapNextKey'/ installs its bindings and returns
+immediately, and the selected action runs when the key actually arrives.
+When a submap is the last thing an action does -- how it is always used,
+and what "XMonad.Util.EZConfig" generates -- the difference is invisible.
+Anything sequenced after a 'submap' call runs /before/ the key is
+pressed rather than after.
+
+The visual variants ('visualSubmap', 'visualSubmapSorted') are not
+ported: they drew an X11 window, and there is no X11 drawing model here.
 
 -}
 
@@ -64,57 +74,6 @@ For detailed instructions on editing your key bindings, see
 --   the map.
 submap :: M.Map (KeyMask, KeySym) (X ()) -> X ()
 submap = submapDefault (return ())
-
--- | Like 'submap', but visualise the relevant options.
---
--- ==== __Example__
---
--- > import qualified Data.Map as Map
--- > import XMonad.Actions.Submap
--- >
--- > gotoLayout :: [(String, X ())]   -- for use with EZConfig
--- > gotoLayout =  -- assumes you have a layout named "Tall" and one named "Full".
--- >   [("M-l", visualSubmap def $ Map.fromList $ map (\(k, s, a) -> ((0, k), (s, a)))
--- >              [ (xK_t, "Tall", switchToLayout "Tall")     -- "M-l t" switches to "Tall"
--- >              , (xK_r, "Full", switchToLayout "Full")     -- "M-l r" switches to "full"
--- >              ])]
---
--- One could alternatively also write @gotoLayout@ as
---
--- > gotoLayout = [("M-l", visualSubmap def $ Map.fromList $
--- >                         [ ((0, xK_t), subName "Tall" $ switchToLayout "Tall")
--- >                         , ((0, xK_r), subName "Full" $ switchToLayout "Full")
--- >                         ])]
-visualSubmap :: WindowConfig -- ^ The config for the spawned window.
-             -> M.Map (KeyMask, KeySym) (String, X ())
-                             -- ^ A map @keybinding -> (description, action)@.
-             -> X ()
-visualSubmap = visualSubmapSorted id
-
--- | Like 'visualSubmap', but is able to sort the descriptions.
--- For example,
---
--- > import Data.Ord (comparing, Down)
--- >
--- > visualSubmapSorted (sortBy (comparing Down)) def
---
--- would sort the @(key, description)@ pairs by their keys in descending
--- order.
-visualSubmapSorted :: ([((KeyMask, KeySym), String)] -> [((KeyMask, KeySym), String)])
-                             -- ^ A function to resort the descriptions
-             -> WindowConfig -- ^ The config for the spawned window.
-             -> M.Map (KeyMask, KeySym) (String, X ())
-                             -- ^ A map @keybinding -> (description, action)@.
-             -> X ()
-visualSubmapSorted sorted wc keys =
-    withSimpleWindow wc descriptions waitForKeyPress >>= \(m', s) ->
-        maybe (pure ()) snd (M.lookup (m', s) keys)
-  where
-    descriptions :: [String]
-    descriptions =
-        map (\(key, desc) -> keyToString key <> ": " <> desc)
-            . sorted
-            $ zip (M.keys keys) (map fst (M.elems keys))
 
 -- | Give a name to an action.
 subName :: String -> X () -> (String, X ())
@@ -126,35 +85,11 @@ submapDefault = submapDefaultWithKey . const
 
 -- | Like 'submapDefault', but sends the unmatched key to the default
 -- action as argument.
+--
+-- The river backend's input capture does not report /which/ key was
+-- unbound -- an unbound press and the capture ending are the same event
+-- to it -- so the default action is always called with @(0, 0)@.
 submapDefaultWithKey :: ((KeyMask, KeySym) -> X ())
                      -> M.Map (KeyMask, KeySym) (X ())
                      -> X ()
-submapDefaultWithKey defAction keys = waitForKeyPress >>=
-    \(m', s) -> fromMaybe (defAction (m', s)) (M.lookup (m', s) keys)
-
------------------------------------------------------------------------
--- Internal stuff
-
-waitForKeyPress :: X (KeyMask, KeySym)
-waitForKeyPress = do
-    XConf{ theRoot = root, display = dpy } <- ask
-
-    io $ do grabKeyboard dpy root False grabModeAsync grabModeAsync currentTime
-            grabPointer dpy root False buttonPressMask grabModeAsync grabModeAsync
-                        none none currentTime
-
-    (m, s) <- io $ allocaXEvent $ \p -> fix $ \nextkey -> do
-        maskEvent dpy (keyPressMask .|. buttonPressMask) p
-        ev <- getEvent p
-        case ev of
-          KeyEvent { ev_keycode = code, ev_state = m } -> do
-            keysym <- keycodeToKeysym dpy code 0
-            if isModifierKey keysym
-                then nextkey
-                else return (m, keysym)
-          _ -> return (0, 0)
-    m' <- cleanKeyMask <*> pure m
-    io $ do ungrabPointer dpy currentTime
-            ungrabKeyboard dpy currentTime
-            sync dpy False
-    pure (m', s)
+submapDefaultWithKey defAction keys = submapNextKey keys (defAction (0, 0))

@@ -5,9 +5,9 @@ of `xmonad`.  Do not edit by hand; re-run the script.
 
 | | count |
 | --- | --- |
-| compiled | **142** |
-| failed | 34 |
-| skipped behind a failed import | 152 |
+| compiled | **146** |
+| failed | 36 |
+| skipped behind a failed import | 146 |
 | total | 328 |
 
 ## Failed
@@ -20,7 +20,9 @@ of `xmonad`.  Do not edit by hand; re-run the script.
 - `XMonad.Actions.TiledWindowDragging`
 - `XMonad.Actions.UpdateFocus`
 - `XMonad.Actions.UpdatePointer`
+- `XMonad.Actions.UpKeys`
 - `XMonad.Actions.Warp`
+- `XMonad.Config.Prime`
 - `XMonad.Hooks.CurrentWorkspaceOnTop`
 - `XMonad.Hooks.DebugKeyEvents`
 - `XMonad.Hooks.FadeInactive`
@@ -65,18 +67,15 @@ of `xmonad`.  Do not edit by hand; re-run the script.
 - `XMonad.Actions.Minimize`
 - `XMonad.Actions.MostRecentlyUsed`
 - `XMonad.Actions.MouseResize`
-- `XMonad.Actions.Navigation2D`
 - `XMonad.Actions.Prefix`
 - `XMonad.Actions.Profiles`
 - `XMonad.Actions.Search`
 - `XMonad.Actions.ShowText`
 - `XMonad.Actions.SpawnOn`
-- `XMonad.Actions.Submap`
 - `XMonad.Actions.TagWindows`
 - `XMonad.Actions.ToggleFullFloat`
 - `XMonad.Actions.TopicSpace`
 - `XMonad.Actions.TreeSelect`
-- `XMonad.Actions.UpKeys`
 - `XMonad.Actions.WindowBringer`
 - `XMonad.Actions.WindowGo`
 - `XMonad.Actions.WindowMenu`
@@ -89,7 +88,6 @@ of `xmonad`.  Do not edit by hand; re-run the script.
 - `XMonad.Config.Gnome`
 - `XMonad.Config.Kde`
 - `XMonad.Config.Mate`
-- `XMonad.Config.Prime`
 - `XMonad.Config.Sjanssen`
 - `XMonad.Config.Xfce`
 - `XMonad.Hooks.DebugEvents`
@@ -187,12 +185,10 @@ of `xmonad`.  Do not edit by hand; re-run the script.
 - `XMonad.Util.ClickableWorkspaces`
 - `XMonad.Util.Dzen`
 - `XMonad.Util.ExclusiveScratchpads`
-- `XMonad.Util.EZConfig`
 - `XMonad.Util.Hacks`
 - `XMonad.Util.Image`
 - `XMonad.Util.Loggers`
 - `XMonad.Util.Loggers.NamedScratchpad`
-- `XMonad.Util.NamedActions`
 - `XMonad.Util.NamedScratchpad`
 - `XMonad.Util.Paste`
 - `XMonad.Util.RemoteWindows`
@@ -217,6 +213,7 @@ of `xmonad`.  Do not edit by hand; re-run the script.
 - `XMonad.Actions.FocusNth`
 - `XMonad.Actions.GroupNavigation`
 - `XMonad.Actions.MessageFeedback`
+- `XMonad.Actions.Navigation2D`
 - `XMonad.Actions.NoBorders`
 - `XMonad.Actions.OnScreen`
 - `XMonad.Actions.PerLayoutKeys`
@@ -232,6 +229,7 @@ of `xmonad`.  Do not edit by hand; re-run the script.
 - `XMonad.Actions.Sift`
 - `XMonad.Actions.SimpleDate`
 - `XMonad.Actions.SinkAll`
+- `XMonad.Actions.Submap`
 - `XMonad.Actions.SwapPromote`
 - `XMonad.Actions.SwapWorkspaces`
 - `XMonad.Actions.WindowNavigation`
@@ -329,9 +327,11 @@ of `xmonad`.  Do not edit by hand; re-run the script.
 - `XMonad.Util.DynamicScratchpads`
 - `XMonad.Util.ExtensibleConf`
 - `XMonad.Util.ExtensibleState`
+- `XMonad.Util.EZConfig`
 - `XMonad.Util.History`
 - `XMonad.Util.Invisible`
 - `XMonad.Util.Minimize`
+- `XMonad.Util.NamedActions`
 - `XMonad.Util.NamedWindows`
 - `XMonad.Util.Parser`
 - `XMonad.Util.PositionStore`

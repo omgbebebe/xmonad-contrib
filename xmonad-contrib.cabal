@@ -96,6 +96,7 @@ library
                         XMonad.Actions.FocusNth
                         XMonad.Actions.GroupNavigation
                         XMonad.Actions.MessageFeedback
+                        XMonad.Actions.Navigation2D
                         XMonad.Actions.NoBorders
                         XMonad.Actions.OnScreen
                         XMonad.Actions.PerLayoutKeys
@@ -111,6 +112,7 @@ library
                         XMonad.Actions.Sift
                         XMonad.Actions.SimpleDate
                         XMonad.Actions.SinkAll
+                        XMonad.Actions.Submap
                         XMonad.Actions.SwapPromote
                         XMonad.Actions.SwapWorkspaces
                         XMonad.Actions.WindowNavigation
@@ -208,9 +210,11 @@ library
                         XMonad.Util.DynamicScratchpads
                         XMonad.Util.ExtensibleConf
                         XMonad.Util.ExtensibleState
+                        XMonad.Util.EZConfig
                         XMonad.Util.History
                         XMonad.Util.Invisible
                         XMonad.Util.Minimize
+                        XMonad.Util.NamedActions
                         XMonad.Util.NamedWindows
                         XMonad.Util.Parser
                         XMonad.Util.PositionStore

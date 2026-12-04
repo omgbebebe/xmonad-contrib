@@ -51,6 +51,7 @@ import XMonad.Prelude (groupBy, keyToString)
 import XMonad
 import Control.Arrow(Arrow((&&&), second))
 import System.Exit(exitSuccess)
+import System.IO(hPutStrLn, stderr)
 
 import qualified Data.Map as M
 import qualified XMonad.StackSet as W
@@ -186,8 +187,12 @@ showKm keybindings = padding $ do
             in concat . (zipWith expand <*> getMax) . groupBy (const $ not . null . fst)
 
 -- | An action to send to 'addDescrKeys' for showing the keybindings. See also 'showKm' and 'showKmSimple'
+--
+-- Upstream popped the list up with @xmessage(1)@; there is no X11 client
+-- to do that with here, so -- the backend's own policy for diagnostics --
+-- it goes to stderr, and so to the session log.
 xMessage :: [((KeyMask, KeySym), NamedAction)] -> NamedAction
-xMessage x = addName "Show Keybindings" $ xmessage $ unlines $ showKm x
+xMessage x = addName "Show Keybindings" $ io $ hPutStrLn stderr $ unlines $ showKm x
 
 -- | Merge the supplied keys with 'defaultKeysDescr', also adding a keybinding
 -- to run an action for showing the keybindings.

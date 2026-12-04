@@ -55,6 +55,7 @@ import Control.Arrow (first, (&&&))
 import qualified Data.List.NonEmpty as NE
 import qualified Data.Map as M
 import Data.Ord (comparing)
+import System.IO (hPutStrLn, stderr)
 import Data.List.NonEmpty (nonEmpty)
 
 -- $usage
@@ -538,7 +539,9 @@ parseSpecial = do _ <- char '<'
 checkKeymap :: XConfig l -> [(String, a)] -> X ()
 checkKeymap conf km = warn (doKeymapCheck conf km)
   where warn ([],[])   = return ()
-        warn (bad,dup) = xmessage $ "Warning:\n"
+        -- Upstream warned via an xmessage(1) popup; an X11 client is no
+        -- fix here, so the warning goes to stderr / the session log.
+        warn (bad,dup) = io $ hPutStrLn stderr $ "Warning:\n"
                             ++ msg "bad" bad ++ "\n"
                             ++ msg "duplicate" dup
         msg _ [] = ""
